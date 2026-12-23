@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucarne : un aperçu de vos fenêtres au-dessus du Dock</title>
+<meta name="description" content="Petite app Mac gratuite et open source. Survolez une app dans le Dock pour voir un aperçu de chacune de ses fenêtres, puis cliquez sur la bonne.">
+<link rel="canonical" href="https://lucarne.toevenstay.com/">
+<link rel="alternate" hreflang="fr" href="https://lucarne.toevenstay.com/">
+<link rel="alternate" hreflang="en" href="https://lucarne.toevenstay.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://lucarne.toevenstay.com/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lucarne : un aperçu de vos fenêtres au-dessus du Dock">
+<meta property="og:description" content="Survolez une app dans le Dock, choisissez la bonne fenêtre. Gratuit et open source, pour Mac.">
+<meta property="og:url" content="https://lucarne.toevenstay.com/">
+<meta property="og:image" content="https://lucarne.toevenstay.com/og-fr.png?v=847f791b">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbc384">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="preload" href="/fonts/albert-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=e0c562ae">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<svg hidden>
+<symbol id="down" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m-4.5-4L10 13.5 14.5 9M3.5 17h13"/></symbol>
+<symbol id="notes" viewBox="0 0 48 48"><path d="M13 9h22a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3Z" fill="#fff"/><path d="M16 18h16M16 25h16M16 32h9" stroke="#b9791a" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="web" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14.5" fill="none" stroke="#fff" stroke-width="2.8"/><path d="M9.5 24h29M24 9.5c5 4.5 6.5 9 6.5 14.5S29 34 24 38.5C19 34 17.5 29.5 17.5 24S19 14 24 9.5Z" fill="none" stroke="#fff" stroke-width="2.8"/></symbol>
+<symbol id="sheet" viewBox="0 0 48 48"><path d="M11 12h26v24H11zM11 20h26M11 28h26M20 12v24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="sky">
+<header class="wrap nav">
+<a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">Lucarne</a>
+<a class="wide" href="#install">Installer</a>
+<a class="wide" href="https://github.com/ToEvenStay/lucarne">Code source</a>
+<a href="/en/" hreflang="en" lang="en">English</a>
+</header>
+<main id="main">
+<div class="wrap hero">
+<h1>Toutes vos fenêtres, juste <span class="whole">au-dessus</span> du Dock.</h1>
+<div>
+<p class="lead">Survolez une app : Lucarne montre un aperçu de chacune de ses fenêtres. Un clic, et vous y êtes.</p>
+<p class="actions"><a class="button" href="#install"><svg aria-hidden="true"><use href="#down"/></svg>Installer Lucarne</a><a href="https://github.com/ToEvenStay/lucarne">Voir le code</a></p>
+<p class="note">Gratuit et open source, pour Mac.</p>
+</div>
+</div>
+
+<section class="demo" aria-label="Démo de Lucarne" data-focus="« % » passe devant." data-closed="« % » est fermée." data-minimized="« % » est réduite, mais garde son aperçu." data-restored="« % » est rouverte." data-empty="Plus aucune fenêtre : cliquez sur l’app pour les rouvrir." data-show="Afficher" data-close="Fermer" data-minimize="Réduire ou rouvrir" data-badge="Réduite">
+<div class="desk" aria-hidden="true">
+<article class="win budget" data-app="sheet" data-title="Budget de décembre"><div class="bar"><i></i><i></i><i></i><span>Budget de décembre</span></div><table><tr><th>Poste</th><th>Prévu</th><th>Payé</th></tr><tr><td>Loyer</td><td>780</td><td>780</td></tr><tr><td>Courses</td><td>320</td><td>214</td></tr><tr><td>Train</td><td>90</td><td>46</td></tr><tr><td>Cadeaux</td><td>200</td><td>165</td></tr></table></article>
+<article class="win weather" data-app="web" data-title="Météo à Lisbonne"><div class="bar"><i></i><i></i><i></i><span>Météo à Lisbonne</span></div><div class="in"><b class="big">17°</b><p>Éclaircies, vent léger</p><ul><li>Lun<b>16°</b></li><li>Mar<b>18°</b></li><li>Mer<b>15°</b></li><li>Jeu<b>17°</b></li></ul></div></article>
+<article class="win gifts" data-app="notes" data-title="Idées cadeaux"><div class="bar"><i></i><i></i><i></i><span>Idées cadeaux</span></div><div class="in"><h3>Idées cadeaux</h3><p>Mamie : un puzzle de 1 000 pièces</p><p>Léa : une lampe de lecture</p><p>Papa : des bottes de jardin</p></div></article>
+<article class="win hours" data-app="sheet" data-title="Heures de la semaine"><div class="bar"><i></i><i></i><i></i><span>Heures de la semaine</span></div><table><tr><th>Jour</th><th>Début</th><th>Fin</th></tr><tr><td>Lundi</td><td>8:30</td><td>17:00</td></tr><tr><td>Mardi</td><td>9:00</td><td>17:30</td></tr><tr><td>Mercredi</td><td>8:30</td><td>12:30</td></tr><tr><td>Jeudi</td><td>9:00</td><td>18:00</td></tr></table></article>
+<article class="win recipe" data-app="web" data-title="Tarte aux poires"><div class="bar"><i></i><i></i><i></i><span>Tarte aux poires</span></div><div class="in"><h3>Tarte aux poires</h3><p>4 poires, 100 g d’amandes en poudre, 2 œufs, 80 g de sucre, une pâte sablée.</p><p>35 minutes à 180 °C, jusqu’à ce que la crème soit dorée.</p></div></article>
+<article class="win trip" data-app="notes" data-title="Week-end à Lisbonne"><div class="bar"><i></i><i></i><i></i><span>Week-end à Lisbonne</span></div><div class="in"><h3>Week-end à Lisbonne</h3><p>Vendredi : arrivée à 18 h 40, tram 28</p><p>Samedi : Alfama, puis le musée des azulejos</p><p>Dimanche : Belém et ses pastéis</p></div></article>
+<article class="win groceries" data-app="notes" data-title="Courses"><div class="bar"><i></i><i></i><i></i><span>Courses</span></div><div class="in"><h3>Courses</h3><p>Poires, 6</p><p>Amandes en poudre</p><p>Œufs</p><p>Café</p></div></article>
+</div>
+<div class="roof">
+<div class="panel" hidden><ul></ul></div>
+<div class="dock">
+<button class="app notes" type="button" data-app="notes" aria-label="Notes"><svg aria-hidden="true"><use href="#notes"/></svg></button>
+<button class="app web" type="button" data-app="web" aria-label="Navigateur"><svg aria-hidden="true"><use href="#web"/></svg></button>
+<button class="app sheet" type="button" data-app="sheet" aria-label="Tableur"><svg aria-hidden="true"><use href="#sheet"/></svg></button>
+</div>
+<p class="status" role="status">Une démo : passez sur une app du Dock, puis choisissez une fenêtre.</p>
+</div>
+</section>
+</main>
+</div>
+
+<section class="hidden-ones">
+<div class="wrap">
+<h2>Même celles que vous aviez perdues de vue.</h2>
+<ul class="dormers">
+<li><div class="dormer"><div class="pane faded"><span>Réduite</span></div></div><p>Une fenêtre <b>réduite</b> garde son aperçu. Un clic la rouvre.</p></li>
+<li><div class="dormer"><div class="pane full"></div></div><p>Une fenêtre en <b>plein écran</b> reste à portée de souris.</p></li>
+<li><div class="dormer"><div class="pane two"><i></i><i></i></div></div><p>Sur un <b>autre bureau</b> ? Lucarne vous y emmène.</p></li>
+</ul>
+</div>
+</section>
+
+<section class="wrap verbs">
+<h2>Le Dock que vous connaissez, en plus clair.</h2>
+<dl>
+<div><dt>Choisir</dt><dd>Chaque aperçu montre l’image et le titre de la fenêtre. Ils gardent toujours le même ordre : votre main finit par savoir où aller.</dd></div>
+<div><dt>Ranger</dt><dd>Fermez ou réduisez une fenêtre depuis son aperçu, sans l’ouvrir. Un clic du milieu la ferme aussi.</dd></div>
+<div><dt>Régler</dt><dd>Trois tailles d’aperçu. Au départ, Lucarne ne s’ouvre que si l’app a plusieurs fenêtres ; vous pouvez l’activer aussi pour une seule.</dd></div>
+<div><dt>Ne rien changer</dt><dd>Un clic sur une icône du Dock fait la même chose qu’avant.</dd></div>
+</dl>
+</section>
+
+<section class="install" id="install">
+<div class="wrap">
+<h2>Installer Lucarne</h2>
+<p class="need">Pour les Mac Apple Silicon (M1 ou plus récent), avec macOS 14.4 ou plus récent.</p>
+<div class="ways">
+<div>
+<h3>Avec le téléchargement</h3>
+<p><a class="button" href="https://github.com/ToEvenStay/lucarne/releases/latest/download/Lucarne.dmg"><svg aria-hidden="true"><use href="#down"/></svg>Télécharger Lucarne</a></p>
+<ol>
+<li>Ouvrez <code>Lucarne.dmg</code> et glissez Lucarne dans Applications.</li>
+<li>Ouvrez Lucarne. macOS affiche un avertissement, car l’app n’a pas de certificat Apple payant : fermez-le.</li>
+<li>Dans Réglages Système, Confidentialité et sécurité, cliquez sur « Ouvrir quand même ».</li>
+</ol>
+</div>
+<div>
+<h3>Avec le Terminal</h3>
+<p>Une seule ligne, sans avertissement :</p>
+<div class="command"><pre id="command">curl -fsSL https://lucarne.toevenstay.com/install.sh | sh</pre><button type="button" class="copy" data-done="Copié">Copier</button></div>
+<p>Vous pouvez <a href="/install.sh">lire le script</a> avant : il télécharge l’app, vérifie son empreinte et la place dans Applications.</p>
+</div>
+</div>
+<h3>Puis deux autorisations</h3>
+<p class="need">Lucarne vous guide au premier lancement.</p>
+<dl class="allow">
+<div><dt>Accessibilité</dt><dd>Pour savoir quelle icône du Dock vous survolez, et afficher la fenêtre choisie.</dd></div>
+<div><dt>Enregistrement de l’écran</dt><dd>Pour dessiner les aperçus. Ils restent en mémoire, le temps de les afficher.</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="wrap more">
+<h2>Bon à savoir</h2>
+<dl>
+<div><dt>Rien ne sort de votre Mac</dt><dd>Pas de compte, pas de statistiques. Lucarne ne se connecte jamais au réseau.</dd></div>
+<div><dt>Légère</dt><dd>Écrite en Rust, sans navigateur embarqué. Moins de 1&nbsp;Mo à télécharger.</dd></div>
+<div><dt>Ce qui peut casser</dt><dd>Lucarne utilise des fonctions privées de macOS, faute d’équivalent public. Une grande mise à jour du système peut en gêner une partie.</dd></div>
+<div><dt>Mises à jour</dt><dd>Lucarne ne se met pas à jour toute seule : son menu ouvre cette page. Après une mise à jour, macOS peut redemander les deux autorisations.</dd></div>
+</dl>
+</section>
+
+<footer><div class="wrap"><span>Code sous licence MIT</span><a href="https://github.com/ToEvenStay/lucarne">GitHub</a><a href="https://toevenstay.com">Par ToEvenStay</a></div></footer>
+<script src="/demo.js?v=875ee158" type="module"></script>
+</body>
+</html>
