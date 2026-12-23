@@ -2,7 +2,8 @@
 
 use crate::dock::contains;
 use crate::lang::t;
-use crate::layout::{Card, fit, rect};
+use crate::layout::{Card, Layout, fit, rect};
+use crate::media::{Command, Status};
 use crate::windows::{Thumbnail, Window};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -25,7 +26,14 @@ pub enum Action {
     Focus,
     Close,
     Minimize,
+    /// Barre de lecture : une commande, ou la barre entière tant qu'elle n'est pas autorisée.
+    Play(Command),
+    AllowPlayer,
 }
+
+/// Cible de la barre de lecture, qui n'est pas une fenêtre.
+const PLAYER: u32 = 0;
+const COMMANDS: [Command; 3] = [Command::Previous, Command::Toggle, Command::Next];
 
 #[derive(Default)]
 pub struct Model {
@@ -33,6 +41,7 @@ pub struct Model {
     cards: RefCell<Vec<Card>>,
     images: RefCell<HashMap<u32, Retained<NSImage>>>,
     icon: RefCell<Option<Retained<NSImage>>>,
+    player: RefCell<Option<(CGRect, Status)>>,
     pointed: Cell<Option<(u32, Action)>>,
     pressed: Cell<Option<(u32, Action)>>,
 }
@@ -121,13 +130,24 @@ impl Board {
         }
     }
 
-    pub fn show(&self, windows: Vec<Window>, cards: Vec<Card>, icon: Option<Retained<NSImage>>) {
+    pub fn show(
+        &self,
+        windows: Vec<Window>,
+        layout: Layout,
+        icon: Option<Retained<NSImage>>,
+        player: Option<Status>,
+    ) {
         let model = self.ivars();
         model.images.borrow_mut().retain(|id, _| windows.iter().any(|w| w.id == *id));
         model.windows.replace(windows);
-        model.cards.replace(cards);
+        model.cards.replace(layout.cards);
+        model.player.replace(layout.player.zip(player));
         model.icon.replace(icon);
         self.setNeedsDisplay(true);
+    }
+
+    pub fn status(&self) -> Option<Status> {
+        self.ivars().player.borrow().as_ref().map(|(_, status)| status.clone())
     }
 
     pub fn set_image(&self, id: u32, thumbnail: &Thumbnail) {
@@ -145,9 +165,32 @@ impl Board {
 
     fn act(&self, target: Option<(u32, Action)>) {
         let Some((id, action)) = target else { return };
+        if id == PLAYER {
+            self.act_on_player(action);
+            return;
+        }
         let window = self.ivars().windows.borrow().iter().find(|w| w.id == id).cloned();
         if let Some(window) = window {
             crate::app::act(window, action);
+        }
+    }
+
+    fn act_on_player(&self, action: Action) {
+        let refused = {
+            let mut player = self.ivars().player.borrow_mut();
+            let Some((_, status)) = player.as_mut() else { return };
+            // Le lecteur met un instant à répondre : le bouton, lui, change tout de suite.
+            if let (Status::Ready { playing, .. }, Action::Play(Command::Toggle)) = (&mut *status, action) {
+                *playing = !*playing;
+            }
+            *status == Status::Refused
+        };
+        self.setNeedsDisplay(true);
+        match action {
+            Action::Play(command) => crate::app::play(command),
+            Action::AllowPlayer if refused => crate::permissions::open_settings("Privacy_Automation"),
+            Action::AllowPlayer => crate::app::allow_player(),
+            _ => {}
         }
     }
 
@@ -163,6 +206,15 @@ impl Board {
 
     fn target_at(&self, point: CGPoint) -> Option<(u32, Action)> {
         let model = self.ivars();
+        if let Some((bar, status)) = model.player.borrow().as_ref().filter(|(bar, _)| contains(bar, point)) {
+            let action = match status {
+                Status::Ready { .. } => {
+                    Action::Play(COMMANDS.into_iter().find(|c| contains(&key(bar, *c), point))?)
+                }
+                _ => Action::AllowPlayer,
+            };
+            return Some((PLAYER, action));
+        }
         let (windows, cards) = (model.windows.borrow(), model.cards.borrow());
         let (window, card) = windows.iter().zip(cards.iter()).find(|(_, c)| contains(&c.frame, point))?;
         let action = [Action::Close, Action::Minimize]
@@ -174,6 +226,9 @@ impl Board {
 
     fn draw(&self) {
         let model = self.ivars();
+        if let Some((bar, status)) = model.player.borrow().as_ref() {
+            draw_player(bar, status, model.pointed.get().map(|(_, a)| a));
+        }
         let images = model.images.borrow();
         for (window, card) in model.windows.borrow().iter().zip(model.cards.borrow().iter()) {
             let pointed = model.pointed.get().filter(|(id, _)| *id == window.id).map(|(_, a)| a);
@@ -204,6 +259,90 @@ impl Board {
 fn button(card: &Card, action: Action) -> CGRect {
     let index = if action == Action::Close { 0.0 } else { 1.0 };
     rect(card.frame.origin.x + 4.0 + index * (BUTTON + 4.0), card.frame.origin.y + 4.0, BUTTON, BUTTON)
+}
+
+/// Boutons de lecture, à droite de la barre.
+fn key(bar: &CGRect, command: Command) -> CGRect {
+    let index = COMMANDS.iter().position(|c| *c == command).unwrap_or(0) as f64;
+    let (side, right) = (36.0, bar.origin.x + bar.size.width - 8.0);
+    rect(right - (3.0 - index) * side, bar.origin.y + (bar.size.height - side) / 2.0, side, side)
+}
+
+fn draw_player(bar: &CGRect, status: &Status, pointed: Option<Action>) {
+    let ink = NSColor::labelColor();
+    let strength = if pointed == Some(Action::AllowPlayer) { 0.16 } else { 0.07 };
+    ink.colorWithAlphaComponent(strength).setFill();
+    rounded(bar, 12.0).fill();
+
+    let (title, detail, room) = match status {
+        Status::Ready { title, artist, .. } => {
+            let title = if title.is_empty() { t("Rien en lecture", "Nothing playing") } else { title };
+            (title, artist.as_str(), 3.0 * 36.0 + 8.0)
+        }
+        Status::NotAskedYet => (
+            t("Contrôler la lecture d'ici", "Control playback from here"),
+            t("Cliquez, puis acceptez la demande de macOS", "Click, then accept the macOS request"),
+            0.0,
+        ),
+        Status::Refused => (
+            t("Contrôles non autorisés", "Controls not allowed"),
+            t("Cliquez pour ouvrir les Réglages", "Click to open Settings"),
+            0.0,
+        ),
+    };
+    let width = bar.size.width - room - 22.0;
+    let left = NSTextAlignment::Left;
+    let (x, y) = (bar.origin.x + 12.0, bar.origin.y);
+    if detail.is_empty() {
+        draw_aligned(title, &rect(x, y + 17.0, width, 18.0), 13.0, bold(), &ink, left);
+    } else {
+        draw_aligned(title, &rect(x, y + 9.0, width, 18.0), 13.0, bold(), &ink, left);
+        draw_aligned(
+            detail,
+            &rect(x, y + 27.0, width, 16.0),
+            11.0,
+            regular(),
+            &NSColor::secondaryLabelColor(),
+            left,
+        );
+    }
+    let Status::Ready { playing, .. } = status else { return };
+    for command in COMMANDS {
+        let area = key(bar, command);
+        if pointed == Some(Action::Play(command)) {
+            ink.colorWithAlphaComponent(0.14).setFill();
+            rounded(&area, 18.0).fill();
+        }
+        ink.setFill();
+        draw_key(crate::dock::center(&area), command, *playing);
+    }
+}
+
+fn draw_key(c: CGPoint, command: Command, playing: bool) {
+    // Triangle de base verticale en `x`, pointe du côté de `direction`.
+    let triangle = |x: f64, half: f64, direction: f64| {
+        let path = NSBezierPath::bezierPath();
+        path.moveToPoint(CGPoint::new(c.x + x, c.y - half));
+        path.lineToPoint(CGPoint::new(c.x + x + direction * half * 1.6, c.y));
+        path.lineToPoint(CGPoint::new(c.x + x, c.y + half));
+        path.closePath();
+        path.fill();
+    };
+    match command {
+        Command::Toggle if playing => {
+            rounded(&rect(c.x - 6.5, c.y - 8.0, 4.5, 16.0), 1.5).fill();
+            rounded(&rect(c.x + 2.0, c.y - 8.0, 4.5, 16.0), 1.5).fill();
+        }
+        Command::Toggle => triangle(-5.5, 9.0, 1.0),
+        Command::Previous => {
+            triangle(0.0, 5.5, -1.0);
+            triangle(8.8, 5.5, -1.0);
+        }
+        Command::Next => {
+            triangle(0.0, 5.5, 1.0);
+            triangle(-8.8, 5.5, 1.0);
+        }
+    }
 }
 
 fn rounded(r: &CGRect, radius: f64) -> Retained<NSBezierPath> {
@@ -304,8 +443,12 @@ fn bold() -> f64 {
 }
 
 fn draw_text(text: &str, area: &CGRect, size: f64, weight: f64, color: &NSColor) {
+    draw_aligned(text, area, size, weight, color, NSTextAlignment::Center);
+}
+
+fn draw_aligned(text: &str, area: &CGRect, size: f64, weight: f64, color: &NSColor, side: NSTextAlignment) {
     let style = NSMutableParagraphStyle::new();
-    style.setAlignment(NSTextAlignment::Center);
+    style.setAlignment(side);
     style.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
     let font = NSFont::systemFontOfSize_weight(size, weight);
     // SAFETY: chaque attribut reçoit le type d'objet que sa clé attend.

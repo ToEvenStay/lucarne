@@ -3,6 +3,7 @@
 use crate::board::Action;
 use crate::dock::{self, Dock, Item, contains};
 use crate::lang::t;
+use crate::media::{Command, Player, Status};
 use crate::panel::Panel;
 use crate::permissions::{self, Guide};
 use crate::windows::{self, Thumbnail, Window};
@@ -36,6 +37,8 @@ const CLOSE_DELAY: Duration = Duration::from_millis(250);
 const REFRESH: Duration = Duration::from_millis(1500);
 /// Le temps que l'app ferme ou réduise sa fenêtre, animation comprise.
 const AFTER_ACTION: Duration = Duration::from_millis(450);
+/// Le temps que le lecteur passe au morceau suivant.
+const AFTER_COMMAND: Duration = Duration::from_millis(350);
 /// Cadence du suivi du pointeur, seulement quand un panneau est ouvert ou attendu.
 const TICK: f64 = 1.0 / 30.0;
 /// Vérification des autorisations et du redémarrage du Dock.
@@ -51,6 +54,7 @@ thread_local! {
 
 struct Shown {
     item: Item,
+    player: Option<Player>,
     left: Option<Instant>,
     refresh_at: Instant,
 }
@@ -336,11 +340,13 @@ impl Delegate {
             if !current() {
                 return;
             }
-            let windows = windows::list(&windows::processes(&item.path));
+            let pids = windows::processes(&item.path);
+            let windows = windows::list(&pids);
+            let player = Player::among(&pids).map(|p| (p, p.status()));
             let ids: Vec<u32> = windows.iter().map(|w| w.id).collect();
             on_main(move |app| {
                 if current() {
-                    app.present(item, windows, opening);
+                    app.present(item, windows, player, opening);
                 }
             });
             if capture {
@@ -358,11 +364,27 @@ impl Delegate {
         });
     }
 
-    fn present(&self, item: Item, windows: Vec<Window>, opening: bool) {
+    fn present(
+        &self,
+        item: Item,
+        windows: Vec<Window>,
+        player: Option<(Player, Option<Status>)>,
+        opening: bool,
+    ) {
         let state = self.ivars();
         let Some(panel) = state.panel.get() else { return };
+        // Lecteur trop occupé pour répondre : on garde ce qu'on savait de lui.
+        let player = player.and_then(|(player, status)| {
+            let same = state.shown.borrow().as_ref().is_some_and(|s| s.player == Some(player));
+            Some((player, status.or_else(|| panel.board.status().filter(|_| same))?))
+        });
         // Une fois ouvert, le panneau reste tant qu'il a quelque chose à montrer.
-        let enough = if opening && !settings::single() { 2 } else { 1 };
+        // Un lecteur de musique s'ouvre même sans fenêtre, pour ses commandes.
+        let enough = match () {
+            _ if player.is_some() => 0,
+            _ if opening && !settings::single() => 2,
+            _ => 1,
+        };
         if windows.len() < enough || (!opening && state.shown.borrow().is_none()) {
             self.hide(false);
             return;
@@ -373,13 +395,14 @@ impl Delegate {
         let Some(screen) = screen.map(|s| s.visibleFrame()) else { return };
 
         let sizes: Vec<_> = windows.iter().map(|w| w.size).collect();
-        let layout = layout::arrange(&sizes, settings::height(), item.edge, screen.size);
+        let layout = layout::arrange(&sizes, player.is_some(), settings::height(), item.edge, screen.size);
         let frame = layout::place(layout.size, &item.frame, item.edge, &screen);
         let icon = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(&item.path));
-        panel.board.show(windows, layout.cards, Some(icon));
+        let (player, status) = player.unzip();
+        panel.board.show(windows, layout, Some(icon), status);
         panel.show(frame);
         panel.board.refresh_pointed();
-        state.shown.replace(Some(Shown { item, left: None, refresh_at: Instant::now() + REFRESH }));
+        state.shown.replace(Some(Shown { item, player, left: None, refresh_at: Instant::now() + REFRESH }));
         self.tick_on();
     }
 
@@ -421,6 +444,19 @@ impl Delegate {
         requests().exec_async(move || match action {
             Action::Close => window.close(),
             _ => window.toggle_minimized(),
+        });
+    }
+
+    /// S'adresse au lecteur affiché, puis relit son état.
+    fn tell_player(&self, work: impl FnOnce(Player) + Send + 'static) {
+        let Some(player) = self.ivars().shown.borrow().as_ref().and_then(|s| s.player) else { return };
+        commands().exec_async(move || {
+            work(player);
+            on_main(|app| {
+                if let Some(shown) = app.ivars().shown.borrow_mut().as_mut() {
+                    shown.refresh_at = Instant::now() + AFTER_COMMAND;
+                }
+            });
         });
     }
 
@@ -495,6 +531,16 @@ pub fn act(window: Window, action: Action) {
     with_app(|app| app.act(window, action));
 }
 
+/// Clic dans la barre de lecture.
+pub fn play(command: Command) {
+    with_app(|app| app.tell_player(move |p| p.send(command)));
+}
+
+/// Demande à macOS le droit de piloter le lecteur affiché.
+pub fn allow_player() {
+    with_app(|app| app.tell_player(|p| p.ask()));
+}
+
 fn dock_changed() {
     with_app(Delegate::hover_changed);
 }
@@ -521,6 +567,12 @@ fn requests() -> &'static DispatchQueue {
 fn captures() -> &'static DispatchQueue {
     static QUEUE: OnceLock<DispatchRetained<DispatchQueue>> = OnceLock::new();
     QUEUE.get_or_init(|| DispatchQueue::new("com.toevenstay.lucarne.captures", DispatchQueueAttr::SERIAL))
+}
+
+/// Commandes de lecture à part : la première attend que l'utilisateur réponde à macOS.
+fn commands() -> &'static DispatchQueue {
+    static QUEUE: OnceLock<DispatchRetained<DispatchQueue>> = OnceLock::new();
+    QUEUE.get_or_init(|| DispatchQueue::new("com.toevenstay.lucarne.commands", DispatchQueueAttr::SERIAL))
 }
 
 /// Deux Lucarne à la fois se couperaient sans fin l'une l'autre du service de

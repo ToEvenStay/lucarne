@@ -1,6 +1,6 @@
 [package]
 name = "lucarne"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Window previews above the macOS Dock"
 license = "MIT"
@@ -17,7 +17,8 @@ objc2-app-kit = "0.3"
 objc2-application-services = "0.3"
 objc2-core-foundation = "0.3"
 objc2-core-graphics = "0.3"
-objc2-foundation = "0.3"
+objc2-core-services = "0.3"
+objc2-foundation = { version = "0.3", features = ["libc", "objc2-core-services"] }
 objc2-quartz-core = "0.3"
 objc2-service-management = "0.3"
 

@@ -7,7 +7,7 @@
     <key>CFBundleExecutable</key><string>lucarne</string>
     <key>CFBundleIconFile</key><string>Lucarne</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleShortVersionString</key><string>1.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
@@ -15,6 +15,7 @@
     <key>LSMinimumSystemVersion</key><string>14.4</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <!-- Pas d'icône dans le Dock : Lucarne vit dans la barre de menus. -->
+    <key>NSAppleEventsUsageDescription</key><string>To show the current track and control playback from the Dock preview.</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
 </dict>

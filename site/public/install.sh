@@ -54,6 +54,7 @@ main() {
     if [ -d "$dir/Lucarne.app" ]; then
         tccutil reset Accessibility com.toevenstay.lucarne >/dev/null 2>&1 || true
         tccutil reset ScreenCapture com.toevenstay.lucarne >/dev/null 2>&1 || true
+        tccutil reset AppleEvents com.toevenstay.lucarne >/dev/null 2>&1 || true
     fi
     rm -rf "$dir/Lucarne.app"
     mv "$dir/.Lucarne.new" "$dir/Lucarne.app"

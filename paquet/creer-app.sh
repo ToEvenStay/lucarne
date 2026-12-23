@@ -33,7 +33,7 @@ app="$image/Lucarne.app"
 mkdir -p dist "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/lucarne "$app/Contents/MacOS/lucarne"
 cp paquet/Info.plist "$app/Contents/Info.plist"
-cp paquet/Lucarne.icns LICENSE "$app/Contents/Resources/"
+cp -R paquet/Lucarne.icns paquet/fr.lproj paquet/en.lproj LICENSE "$app/Contents/Resources/"
 codesign --force --sign "$identite" "$app"
 
 if [ "$identite" != - ]; then

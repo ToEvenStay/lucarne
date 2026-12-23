@@ -7,6 +7,7 @@ mod dock;
 mod lang;
 mod layout;
 mod login;
+mod media;
 mod panel;
 mod permissions;
 mod settings;

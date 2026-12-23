@@ -42,7 +42,7 @@ pub fn request_screen() {
     open_settings("Privacy_ScreenCapture");
 }
 
-fn open_settings(pane: &str) {
+pub fn open_settings(pane: &str) {
     let address = format!("x-apple.systempreferences:com.apple.preference.security?{pane}");
     if let Some(url) = NSURL::URLWithString(&NSString::from_str(&address)) {
         NSWorkspace::sharedWorkspace().openURL(&url);

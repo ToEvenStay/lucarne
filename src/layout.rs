@@ -13,6 +13,9 @@ const TITLE: f64 = 22.0;
 const NARROWEST: f64 = 0.8;
 const WIDEST: f64 = 1.75;
 const SMALLEST_HEIGHT: f64 = 48.0;
+/// Barre de lecture : hauteur, et largeur minimale du panneau pour qu'un titre y soit lisible.
+const PLAYER: f64 = 52.0;
+const PLAYER_WIDTH: f64 = 300.0;
 /// Écart entre l'icône du Dock et le panneau, et entre le panneau et les bords.
 const GAP: f64 = 6.0;
 const SCREEN_MARGIN: f64 = 8.0;
@@ -28,21 +31,39 @@ pub struct Card {
 #[derive(Clone, Debug, Default)]
 pub struct Layout {
     pub cards: Vec<Card>,
+    /// Barre de lecture, sous les cartes.
+    pub player: Option<CGRect>,
     pub size: CGSize,
 }
 
 /// Range les aperçus dans la place disponible, en les rétrécissant s'il le faut.
-pub fn arrange(windows: &[CGSize], height: f64, edge: Edge, room: CGSize) -> Layout {
-    let room = CGSize::new(room.width - 2.0 * SCREEN_MARGIN, room.height - 2.0 * SCREEN_MARGIN);
+pub fn arrange(windows: &[CGSize], player: bool, height: f64, edge: Edge, room: CGSize) -> Layout {
+    let below = if player { PLAYER + SPACING } else { 0.0 };
+    let room = CGSize::new(room.width - 2.0 * SCREEN_MARGIN, room.height - 2.0 * SCREEN_MARGIN - below);
     let mut height = height;
     loop {
         let layout = lines(windows, height, edge, room);
         let fits = layout.size.width <= room.width && layout.size.height <= room.height;
         if fits || height <= SMALLEST_HEIGHT {
-            return layout;
+            return if player { with_player(layout) } else { layout };
         }
         height = (height * 0.9).max(SMALLEST_HEIGHT);
     }
+}
+
+/// Ajoute la barre de lecture sous les cartes, recentrées si le panneau s'élargit.
+fn with_player(mut layout: Layout) -> Layout {
+    let width = layout.size.width.max(PLAYER_WIDTH);
+    let shift = ((width - layout.size.width) / 2.0).round();
+    for card in &mut layout.cards {
+        for part in [&mut card.frame, &mut card.image, &mut card.title] {
+            part.origin.x += shift;
+        }
+    }
+    let top = if layout.cards.is_empty() { MARGIN } else { layout.size.height - MARGIN + SPACING };
+    layout.player = Some(rect(MARGIN, top, width - 2.0 * MARGIN, PLAYER));
+    layout.size = CGSize::new(width, top + PLAYER + MARGIN);
+    layout
 }
 
 /// Dock en bas : des rangées. Dock sur un côté : des colonnes.
@@ -91,6 +112,7 @@ fn lines(windows: &[CGSize], height: f64, edge: Edge, room: CGSize) -> Layout {
     let rows = lines.len() as f64;
     Layout {
         cards,
+        player: None,
         size: CGSize::new(widest + 2.0 * MARGIN, rows * (tall + SPACING) - SPACING + 2.0 * MARGIN),
     }
 }
@@ -162,7 +184,7 @@ mod tests {
     fn tout_tient_sans_chevauchement() {
         for edge in [Edge::Bottom, Edge::Left, Edge::Right] {
             for n in 1..=30 {
-                let layout = arrange(&windows(n), 150.0, edge, SCREEN.size);
+                let layout = arrange(&windows(n), false, 150.0, edge, SCREEN.size);
                 assert_eq!(layout.cards.len(), n);
                 assert!(layout.size.width <= 1440.0 && layout.size.height <= 900.0, "{edge:?} {n}");
                 for (i, a) in layout.cards.iter().enumerate() {
@@ -176,16 +198,16 @@ mod tests {
 
     #[test]
     fn deux_fenetres_cote_a_cote_ou_empilees() {
-        let row = arrange(&windows(2), 150.0, Edge::Bottom, SCREEN.size).cards;
+        let row = arrange(&windows(2), false, 150.0, Edge::Bottom, SCREEN.size).cards;
         assert_eq!(row[0].frame.origin.y, row[1].frame.origin.y);
-        let column = arrange(&windows(2), 150.0, Edge::Left, SCREEN.size).cards;
+        let column = arrange(&windows(2), false, 150.0, Edge::Left, SCREEN.size).cards;
         assert_eq!(column[0].frame.origin.x, column[1].frame.origin.x);
     }
 
     #[test]
     fn proportions_bornees() {
         let odd = [CGSize::new(100.0, 2000.0), CGSize::new(3000.0, 100.0), CGSize::new(10.0, 0.0)];
-        for card in arrange(&odd, 100.0, Edge::Bottom, SCREEN.size).cards {
+        for card in arrange(&odd, false, 100.0, Edge::Bottom, SCREEN.size).cards {
             assert!((80.0..=175.0).contains(&card.image.size.width));
         }
     }
@@ -221,5 +243,18 @@ mod tests {
     fn apercu_centre_sans_deformation() {
         let area = rect(0.0, 0.0, 200.0, 100.0);
         assert_eq!(fit(CGSize::new(1000.0, 1000.0), &area), rect(50.0, 0.0, 100.0, 100.0));
+    }
+
+    #[test]
+    fn barre_de_lecture_sous_les_cartes() {
+        for edge in [Edge::Bottom, Edge::Left] {
+            for n in 0..=30 {
+                let layout = arrange(&windows(n), true, 150.0, edge, SCREEN.size);
+                let player = layout.player.expect("demandée");
+                assert!(layout.size.width >= PLAYER_WIDTH && layout.size.height <= 900.0, "{edge:?} {n}");
+                assert_eq!(player.origin.y + player.size.height + MARGIN, layout.size.height);
+                assert!(layout.cards.iter().all(|c| !overlap(&c.frame, &player)), "{edge:?} {n}");
+            }
+        }
     }
 }

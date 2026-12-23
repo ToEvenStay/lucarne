@@ -37,6 +37,8 @@ from the list with the − button, then allow it again.
   full-screen ones and those on other desktops.
 - **Switch**: click a preview. Lucarne changes desktop or restores the window if needed.
 - **Tidy up**: close or minimize a window from its preview. A middle click closes it.
+- **Control the music**: previous, pause and next for Spotify and Music, right in the
+  preview. macOS asks for your permission the first time you click the controls.
 - **Settings**, in the menu bar icon: preview size, previews for apps with a single
   window (off by default), open at login.
 
@@ -74,6 +76,7 @@ helps when one is missing.
 | `src/ax.rs` | Safe wrapper around the accessibility API |
 | `src/layout.rs` | Arranges the previews, with its tests |
 | `src/board.rs`, `src/panel.rs` | Draw the previews and the floating panel |
+| `src/media.rs` | Current track and controls for Spotify and Music |
 | `src/permissions.rs` | The two permissions and their window |
 | `site/` | The website, a static Cloudflare Worker |
 

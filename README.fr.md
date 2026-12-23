@@ -39,6 +39,8 @@ retirez Lucarne de la liste avec le bouton −, puis autorisez-la de nouveau.
 - **Basculer** : cliquez sur un aperçu. Lucarne change de bureau ou rouvre la fenêtre
   s'il le faut.
 - **Ranger** : fermez ou réduisez une fenêtre depuis son aperçu. Un clic du milieu la ferme.
+- **Piloter la musique** : précédent, pause et suivant pour Spotify et Musique,
+  directement dans l'aperçu. macOS demande votre accord au premier clic sur les commandes.
 - **Réglages**, dans l'icône de la barre de menus : taille des aperçus, aperçu pour les
   apps à une seule fenêtre (désactivé au départ), ouverture au démarrage.
 
